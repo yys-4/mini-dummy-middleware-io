@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  frontend:
+    build: ./frontend
+    env_file: .env
+    environment:
+      MW_SERVICE_NAME: frontend
+      MW_PROJECT_NAME: ${MW_PROJECT_NAME:-order-demo}
+      MW_TARGET: ${MW_TARGET}
+      MW_API_KEY: ${MW_API_KEY}
+      MW_CONSOLE_EXPORTER: ${MW_CONSOLE_EXPORTER:-false}
+      MW_AGENT_SERVICE: ${MW_AGENT_SERVICE:-}
+      WORKER_URL: http://worker:5000/process
+    ports:
+      - "3000:3000"
+    depends_on:
+      - worker
+    restart: unless-stopped
+
+  worker:
+    build: ./worker
+    env_file: .env
+    environment:
+      MW_SERVICE_NAME: worker
+      MW_PROJECT_NAME: ${MW_PROJECT_NAME:-order-demo}
+      MW_TARGET: ${MW_TARGET}
+      MW_API_KEY: ${MW_API_KEY}
+      MW_CONSOLE_EXPORTER: ${MW_CONSOLE_EXPORTER:-false}
+      MW_AGENT_SERVICE: ${MW_AGENT_SERVICE:-}
+      MW_TRACKER: ${MW_TRACKER:-true}
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  traffic:
+    build: ./traffic
+    env_file: .env
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:-http://frontend:3000/order}
+      MIN_SLEEP: ${MIN_SLEEP:-0.5}
+      MAX_SLEEP: ${MAX_SLEEP:-2.0}
+    depends_on:
+      - frontend
+    restart: unless-stopped
